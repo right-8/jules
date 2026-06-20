@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mock IT Exam Service - Level 3 MVP</title>
+    <style>
+        :root {
+            --primary-color: #007bff;
+            --primary-hover: #0056b3;
+            --bg-color: #f8f9fa;
+            --white: #ffffff;
+            --text-main: #333333;
+            --text-muted: #6c757d;
+            --border-color: #dee2e6;
+            --success: #28a745;
+            --danger: #dc3545;
+            --warning: #ffc107;
+            --unlearned: #e2e3e5;
+            --learning: #cce5ff;
+            --mastered: #d4edda;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            line-height: 1.6;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        /* Header */
+        header {
+            background-color: var(--white);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+
+        /* Tabs Navigation */
+        .tabs {
+            display: flex;
+            background-color: var(--white);
+            border-bottom: 1px solid var(--border-color);
+            padding: 0 1rem;
+        }
+
+        .tab-btn {
+            padding: 1rem 1.5rem;
+            background: none;
+            border: none;
+            font-size: 1rem;
+            color: var(--text-muted);
+            cursor: pointer;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+
+        .tab-btn:hover {
+            color: var(--primary-color);
+        }
+
+        .tab-btn.active {
+            color: var(--primary-color);
+            border-bottom-color: var(--primary-color);
+            font-weight: bold;
+        }
+
+        /* Main Content Area */
+        main {
+            flex: 1;
+            padding: 2rem;
+            overflow-y: auto;
+        }
+
+        .tab-content {
+            display: none;
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: var(--white);
+            padding: 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        h2 {
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--bg-color);
+            padding-bottom: 0.5rem;
+        }
+
+        /* Custom Modal */
+        .modal-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal-overlay.active {
+            display: flex;
+        }
+
+        .modal-box {
+            background-color: var(--white);
+            padding: 2rem;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 500px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .modal-body {
+            margin-bottom: 1.5rem;
+        }
+
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 1rem;
+        }
+
+        button.btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background-color 0.2s;
+        }
+
+        button.btn-primary {
+            background-color: var(--primary-color);
+            color: var(--white);
+        }
+
+        button.btn-primary:hover {
+            background-color: var(--primary-hover);
+        }
+
+        button.btn-secondary {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        button.btn-secondary:hover {
+            background-color: #e2e6ea;
+        }
+
+        /* Bot Assistant */
+        .bot-pt {
+            background-color: #e9f5ff;
+            border-left: 4px solid var(--primary-color);
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            border-radius: 0 4px 4px 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+
+        .bot-icon {
+            font-size: 1.5rem;
+        }
+
+        .bot-pt-badge {
+            background-color: var(--warning);
+            color: var(--text-main);
+            font-size: 0.7rem;
+            font-weight: bold;
+            padding: 2px 6px;
+            border-radius: 10px;
+            margin-left: -5px;
+            margin-top: -5px;
+            z-index: 10;
+        }
+
+        .bot-message {
+            font-size: 0.95rem;
+            color: #004085;
+        }
+
+        /* Progress Stats */
+        .stats-container {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            flex: 1;
+            padding: 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-card.unlearned { background-color: var(--unlearned); }
+        .stat-card.learning { background-color: var(--learning); }
+        .stat-card.mastered { background-color: var(--mastered); }
+
+        .stat-val {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-top: 0.5rem;
+        }
+
+        /* Question Area */
+        .question-card {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .question-text {
+            font-size: 1.1rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+        }
+
+        .options-list {
+            list-style: none;
+        }
+
+        .option-item {
+            padding: 0.8rem;
+            border: 1px solid var(--border-color);
+            border-radius: 4px;
+            margin-bottom: 0.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .option-item:hover {
+            background-color: var(--bg-color);
+        }
+
+        .option-item.selected {
+            background-color: var(--learning);
+            border-color: var(--primary-color);
+        }
+
+        .option-item.correct {
+            background-color: var(--mastered);
+            border-color: var(--success);
+        }
+
+        .option-item.wrong {
+            background-color: #f8d7da;
+            border-color: var(--danger);
+        }
+
+        .controls {
+            margin-top: 1rem;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .explanation {
+            display: none;
+            margin-top: 1rem;
+            padding: 1rem;
+            background-color: var(--bg-color);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 0 4px 4px 0;
+        }
+
+        .status-badge {
+            display: inline-block;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            margin-bottom: 1rem;
+        }
+
+        .status-badge.unlearned { background-color: var(--unlearned); color: var(--text-main); }
+        .status-badge.learning { background-color: var(--learning); color: #004085; }
+        .status-badge.mastered { background-color: var(--mastered); color: #155724; }
+
+        .mock-exam-result {
+            text-align: center;
+            padding: 2rem;
+            font-size: 1.5rem;
+            display: none;
+        }
+        .score-circle {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 10px solid var(--primary-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            font-weight: bold;
+            margin: 0 auto 1rem;
+            color: var(--primary-color);
+        }
+
+        .gate-lock {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-muted);
+        }
+        .gate-lock svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            fill: currentColor;
+        }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">IT Master Mock Exam</div>
+        <div class="user-info">ユーザー: ゲスト</div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" data-target="dashboard">ダッシュボード</button>
+        <button class="tab-btn" data-target="study">分野別学習</button>
+        <button class="tab-btn" data-target="exam">模擬試験</button>
+        <button class="tab-btn" data-target="review">復習</button>
+        <button class="tab-btn" data-target="settings">設定</button>
+    </div>
+
+    <main>
+        <!-- Dashboard Tab -->
+        <div id="dashboard" class="tab-content active">
+            <h2>ダッシュボード</h2>
+            <div class="bot-pt">
+                <div class="bot-icon">🤖<span class="bot-pt-badge">pt</span></div>
+                <div class="bot-message">こんにちは！現在の学習状況はこちらです。「分野別学習」から学習を始めましょう。模擬試験を受けるには、一定数の問題を「習得済」にする必要がありますよ！</div>
+            </div>
+
+            <div class="stats-container">
+                <div class="stat-card unlearned">
+                    <div>未学習</div>
+                    <div class="stat-val" id="stat-unlearned">0</div>
+                </div>
+                <div class="stat-card learning">
+                    <div>学習中</div>
+                    <div class="stat-val" id="stat-learning">0</div>
+                </div>
+                <div class="stat-card mastered">
+                    <div>習得済</div>
+                    <div class="stat-val" id="stat-mastered">0</div>
+                </div>
+            </div>
+
+            <div class="progress-chart">
+                <!-- Simple progress bar representation -->
+                <h3>全体の進捗</h3>
+                <div style="height: 20px; width: 100%; background: var(--unlearned); border-radius: 10px; margin-top: 1rem; overflow: hidden; display: flex;">
+                    <div id="bar-mastered" style="height: 100%; width: 0%; background: var(--success); transition: width 0.5s;"></div>
+                    <div id="bar-learning" style="height: 100%; width: 0%; background: var(--primary-color); opacity: 0.5; transition: width 0.5s;"></div>
+                </div>
+                <div style="text-align: right; margin-top: 0.5rem; font-size: 0.9rem;" id="progress-text">0% 完了</div>
+            </div>
+        </div>
+
+        <!-- Study Tab -->
+        <div id="study" class="tab-content">
+            <h2>分野別学習 (一問一答)</h2>
+            <div class="bot-pt">
+                <div class="bot-icon">🤖<span class="bot-pt-badge">pt</span></div>
+                <div class="bot-message">ここでは1問ずつ解答と解説を確認できます。正解すると「習得済」に、間違えると「学習中」になります。</div>
+            </div>
+
+            <div id="study-container">
+                <!-- Questions injected via JS -->
+            </div>
+        </div>
+
+        <!-- Exam Tab -->
+        <div id="exam" class="tab-content">
+            <h2>模擬試験 (100点満点)</h2>
+            <div class="bot-pt">
+                <div class="bot-icon">🤖<span class="bot-pt-badge">pt</span></div>
+                <div class="bot-message">本番さながらの100点満点のテストです。全ての解答を選択してから「提出」を押してください。</div>
+            </div>
+
+            <div id="exam-gate" class="gate-lock">
+                <svg viewBox="0 0 24 24"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zM9 6c0-1.66 1.34-3 3-3s3 1.34 3 3v2H9V6zm9 14H6V10h12v10zm-6-3c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2z"/></svg>
+                <h3>模擬試験はロックされています</h3>
+                <p>解放条件: 「習得済」の問題が <span id="gate-condition">5</span> 問以上必要です。</p>
+                <button class="btn btn-primary" style="margin-top: 1rem;" onclick="app.switchTab('study')">分野別学習へ行く</button>
+            </div>
+
+            <div id="exam-container" style="display: none;">
+                <!-- Exam content injected via JS -->
+            </div>
+            <div id="exam-result" class="mock-exam-result">
+                <h3>試験結果</h3>
+                <div class="score-circle" id="exam-score">0</div>
+                <p id="exam-feedback"></p>
+                <button class="btn btn-primary" onclick="app.resetExam()" style="margin-top: 1rem;">もう一度受ける</button>
+            </div>
+        </div>
+
+        <!-- Review Tab -->
+        <div id="review" class="tab-content">
+            <h2>復習</h2>
+            <div class="bot-pt">
+                <div class="bot-icon">🤖<span class="bot-pt-badge">pt</span></div>
+                <div class="bot-message">「学習中」や「未学習」の問題を優先的に復習しましょう！</div>
+            </div>
+
+            <div style="margin-bottom: 1rem;">
+                <label>絞り込み: </label>
+                <select id="review-filter" class="btn btn-secondary">
+                    <option value="learning">学習中のみ</option>
+                    <option value="unlearned">未学習のみ</option>
+                    <option value="all">すべて</option>
+                </select>
+            </div>
+
+            <div id="review-container">
+                <!-- Review questions injected via JS -->
+            </div>
+        </div>
+
+        <!-- Settings Tab -->
+        <div id="settings" class="tab-content">
+            <h2>設定</h2>
+            <div class="bot-pt">
+                <div class="bot-icon">🤖<span class="bot-pt-badge">pt</span></div>
+                <div class="bot-message">学習データの管理ができます。リセットすると元に戻せないので注意してください。</div>
+            </div>
+
+            <div class="question-card">
+                <h3>データ管理</h3>
+                <p style="margin-bottom: 1rem;">現在のSTORE_KEY: <strong id="store-key-display"></strong></p>
+                <button class="btn btn-danger" style="background-color: var(--danger); color: white;" onclick="app.promptResetData()">全学習データをリセットする</button>
+            </div>
+        </div>
+    </main>
+
+    <!-- Custom Modal System -->
+    <div id="custom-modal" class="modal-overlay">
+        <div class="modal-box">
+            <div class="modal-title" id="modal-title">確認</div>
+            <div class="modal-body" id="modal-body">
+                メッセージがここに表示されます。
+            </div>
+            <div class="modal-footer" id="modal-footer">
+                <button class="btn btn-secondary" id="modal-cancel">キャンセル</button>
+                <button class="btn btn-primary" id="modal-confirm">OK</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Questions Data (Sample IT Certification - 10 questions)
+        const QUESTION_DB = [
+            { id: 1, title: "Linuxディレクトリ", text: "設定ファイルが格納される標準的なディレクトリはどれか？", options: ["/bin", "/etc", "/var", "/home"], correct: 1, explanation: "/etcにはシステム全体の設定ファイルが格納されます。" },
+            { id: 2, title: "ネットワークプロトコル", text: "WebブラウザとWebサーバ間でHTMLなどのデータを送受信するためのプロトコルはどれか？", options: ["FTP", "SMTP", "HTTP", "SSH"], correct: 2, explanation: "HTTP (HyperText Transfer Protocol) がWebのデータ転送に使用されます。" },
+            { id: 3, title: "IPアドレス", text: "IPv4アドレスは何ビットで構成されているか？", options: ["16ビット", "32ビット", "64ビット", "128ビット"], correct: 1, explanation: "IPv4は32ビット、IPv6は128ビットで構成されています。" },
+            { id: 4, title: "Linuxコマンド", text: "現在のディレクトリ(カレントディレクトリ)を表示するコマンドは？", options: ["ls", "cd", "pwd", "mkdir"], correct: 2, explanation: "pwd (print working directory) コマンドを使用します。" },
+            { id: 5, title: "セキュリティ", text: "暗号化通信プロトコルとして標準的にWebで使用されるものはどれか？", options: ["Telnet", "HTTP", "HTTPS", "FTP"], correct: 2, explanation: "HTTPSはHTTP通信をSSL/TLSで暗号化したものです。" },
+            { id: 6, title: "データベース", text: "関係データベース(RDB)でデータを検索・操作するための標準言語はどれか？", options: ["HTML", "SQL", "Python", "Java"], correct: 1, explanation: "SQL (Structured Query Language) を使用します。" },
+            { id: 7, title: "仮想化技術", text: "コンテナ型の仮想化を提供する代表的なソフトウェアはどれか？", options: ["VMware", "VirtualBox", "Docker", "Hyper-V"], correct: 2, explanation: "Dockerはコンテナ型仮想化の代表格です。" },
+            { id: 8, title: "クラウド", text: "AWSが提供するオブジェクトストレージサービスはどれか？", options: ["EC2", "S3", "RDS", "Lambda"], correct: 1, explanation: "Amazon S3 (Simple Storage Service) はオブジェクトストレージです。" },
+            { id: 9, title: "ネットワーク機器", text: "異なるネットワーク同士を接続し、最適な経路を選択する機器はどれか？", options: ["ハブ", "スイッチ", "ルータ", "リピータ"], correct: 2, explanation: "ルータ(Router)がルーティングを行います。" },
+            { id: 10, title: "Linux権限", text: "ファイルの権限を「所有者:読書実行, グループ:読実行, その他:読実行」にするコマンドは？", options: ["chmod 755", "chmod 777", "chmod 644", "chmod 700"], correct: 0, explanation: "7(4+2+1:rwx), 5(4+1:r-x), 5(4+1:r-x) で chmod 755 となります。" }
+        ];
+
+        // Store Constants
+        const STORE_VERSION = "v1";
+        const STORE_KEY = `IT_MOCK_EXAM_${STORE_VERSION}`;
+        const GATE_REQUIREMENT = 5;
+
+        // Status Enums
+        const STATUS = {
+            UNLEARNED: 'unlearned',
+            LEARNING: 'learning',
+            MASTERED: 'mastered'
+        };
+
+        const app = {
+            state: {
+                progress: {} // { questionId: status }
+            },
+
+            init() {
+                this.loadState();
+                this.bindTabs();
+                this.renderDashboard();
+                this.renderStudy();
+                this.renderReview();
+
+                document.getElementById('store-key-display').innerText = STORE_KEY;
+                document.getElementById('gate-condition').innerText = GATE_REQUIREMENT;
+
+                document.getElementById('review-filter').addEventListener('change', () => this.renderReview());
+            },
+
+            // --- State Management ---
+            loadState() {
+                try {
+                    const data = localStorage.getItem(STORE_KEY);
+                    if (data) {
+                        this.state = JSON.parse(data);
+                    } else {
+                        this.initDefaultState();
+                    }
+                } catch (e) {
+                    this.initDefaultState();
+                }
+            },
+
+            initDefaultState() {
+                this.state.progress = {};
+                QUESTION_DB.forEach(q => {
+                    this.state.progress[q.id] = STATUS.UNLEARNED;
+                });
+                this.saveState();
+            },
+
+            saveState() {
+                localStorage.setItem(STORE_KEY, JSON.stringify(this.state));
+                this.updateGlobalUI();
+            },
+
+            updateQuestionStatus(id, isCorrect) {
+                const currentStatus = this.state.progress[id];
+                if (isCorrect) {
+                    this.state.progress[id] = STATUS.MASTERED;
+                } else {
+                    this.state.progress[id] = STATUS.LEARNING;
+                }
+                this.saveState();
+            },
+
+            // --- UI Updates ---
+            updateGlobalUI() {
+                this.renderDashboard();
+                this.checkExamGate();
+            },
+
+            bindTabs() {
+                const buttons = document.querySelectorAll('.tab-btn');
+                buttons.forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.switchTab(e.target.dataset.target);
+                    });
+                });
+            },
+
+            switchTab(targetId) {
+                document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+                const btn = document.querySelector(`.tab-btn[data-target="${targetId}"]`);
+                if(btn) btn.classList.add('active');
+
+                const content = document.getElementById(targetId);
+                if(content) content.classList.add('active');
+
+                if(targetId === 'study') this.renderStudy();
+                if(targetId === 'review') this.renderReview();
+                if(targetId === 'exam') this.checkExamGate();
+            },
+
+            // --- Modal System ---
+            showModal(title, message, onConfirm = null, onCancel = null, showCancel = true) {
+                const overlay = document.getElementById('custom-modal');
+                document.getElementById('modal-title').innerText = title;
+                document.getElementById('modal-body').innerHTML = message;
+
+                const btnConfirm = document.getElementById('modal-confirm');
+                const btnCancel = document.getElementById('modal-cancel');
+
+                // Remove old listeners
+                const newConfirm = btnConfirm.cloneNode(true);
+                const newCancel = btnCancel.cloneNode(true);
+                btnConfirm.replaceWith(newConfirm);
+                btnCancel.replaceWith(newCancel);
+
+                newCancel.style.display = showCancel ? 'block' : 'none';
+
+                newConfirm.addEventListener('click', () => {
+                    overlay.classList.remove('active');
+                    if(onConfirm) onConfirm();
+                });
+
+                newCancel.addEventListener('click', () => {
+                    overlay.classList.remove('active');
+                    if(onCancel) onCancel();
+                });
+
+                overlay.classList.add('active');
+            },
+
+            // --- Dashboard ---
+            renderDashboard() {
+                const stats = { unlearned: 0, learning: 0, mastered: 0 };
+                Object.values(this.state.progress).forEach(s => {
+                    if(stats[s] !== undefined) stats[s]++;
+                });
+
+                document.getElementById('stat-unlearned').innerText = stats.unlearned;
+                document.getElementById('stat-learning').innerText = stats.learning;
+                document.getElementById('stat-mastered').innerText = stats.mastered;
+
+                const total = QUESTION_DB.length;
+                const masteredPct = (stats.mastered / total) * 100;
+                const learningPct = (stats.learning / total) * 100;
+
+                document.getElementById('bar-mastered').style.width = `${masteredPct}%`;
+                document.getElementById('bar-learning').style.width = `${learningPct}%`;
+                document.getElementById('progress-text').innerText = `習得率: ${masteredPct.toFixed(0)}%`;
+            },
+
+            // --- Study / Review ---
+            createQuestionHTML(q, isReview = false) {
+                const status = this.state.progress[q.id];
+                let statusText = status === STATUS.MASTERED ? '習得済' : (status === STATUS.LEARNING ? '学習中' : '未学習');
+
+                let html = `
+                    <div class="question-card" id="qcard-${q.id}">
+                        <div class="status-badge ${status}">状態: ${statusText}</div>
+                        <div class="question-text">Q${q.id}. ${q.text}</div>
+                        <ul class="options-list">
+                `;
+
+                q.options.forEach((opt, idx) => {
+                    html += `<li class="option-item" onclick="app.selectOption(${q.id}, ${idx}, this, ${q.correct})">${idx + 1}. ${opt}</li>`;
+                });
+
+                html += `
+                        </ul>
+                        <div class="explanation" id="exp-${q.id}">
+                            <strong>解説:</strong> ${q.explanation}
+                        </div>
+                    </div>
+                `;
+                return html;
+            },
+
+            renderStudy() {
+                const container = document.getElementById('study-container');
+                container.innerHTML = '';
+                QUESTION_DB.forEach(q => {
+                    container.innerHTML += this.createQuestionHTML(q);
+                });
+            },
+
+            renderReview() {
+                const filter = document.getElementById('review-filter').value;
+                const container = document.getElementById('review-container');
+                container.innerHTML = '';
+
+                let count = 0;
+                QUESTION_DB.forEach(q => {
+                    const status = this.state.progress[q.id];
+                    if (filter === 'all' || status === filter) {
+                        container.innerHTML += this.createQuestionHTML(q, true);
+                        count++;
+                    }
+                });
+
+                if (count === 0) {
+                    container.innerHTML = '<p style="text-align:center; padding: 2rem; color: #666;">該当する問題がありません。</p>';
+                }
+            },
+
+            selectOption(qId, selectedIdx, elem, correctIdx) {
+                const parent = elem.parentElement;
+                // Prevent multiple clicks
+                if (parent.classList.contains('answered')) return;
+                parent.classList.add('answered');
+
+                const isCorrect = selectedIdx === correctIdx;
+
+                // Highlight
+                const options = parent.querySelectorAll('.option-item');
+                options[selectedIdx].classList.add(isCorrect ? 'correct' : 'wrong');
+                if (!isCorrect) {
+                    options[correctIdx].classList.add('correct');
+                }
+
+                // Show Explanation
+                document.getElementById(`exp-${qId}`).style.display = 'block';
+
+                // Update State
+                this.updateQuestionStatus(qId, isCorrect);
+
+                // Show feedback modal
+                const msg = isCorrect
+                    ? `<span style="color:var(--success);font-weight:bold;">正解です！</span><br>「習得済」に昇格しました。`
+                    : `<span style="color:var(--danger);font-weight:bold;">不正解...</span><br>「学習中」に降格しました。復習で確認しましょう。`;
+
+                setTimeout(() => {
+                    this.showModal(isCorrect ? '正解' : '不正解', msg, () => {
+                        // Re-render to update badge if in review mode to remove it or update text
+                        const activeTab = document.querySelector('.tab-content.active').id;
+                        if(activeTab === 'study') this.renderStudy();
+                        if(activeTab === 'review') this.renderReview();
+                    }, null, false);
+                }, 300);
+            },
+
+            // --- Exam (Stage Gate & 100pt) ---
+            checkExamGate() {
+                let masteredCount = 0;
+                Object.values(this.state.progress).forEach(s => {
+                    if(s === STATUS.MASTERED) masteredCount++;
+                });
+
+                const gate = document.getElementById('exam-gate');
+                const container = document.getElementById('exam-container');
+                const resultDiv = document.getElementById('exam-result');
+
+                if (masteredCount >= GATE_REQUIREMENT) {
+                    gate.style.display = 'none';
+                    if(resultDiv.style.display !== 'block') {
+                        container.style.display = 'block';
+                        this.renderExam();
+                    }
+                } else {
+                    gate.style.display = 'block';
+                    container.style.display = 'none';
+                    resultDiv.style.display = 'none';
+                }
+            },
+
+            renderExam() {
+                const container = document.getElementById('exam-container');
+                let html = '<h3>全10問 (100点満点)</h3>';
+
+                QUESTION_DB.forEach((q, i) => {
+                    html += `
+                        <div class="question-card" data-q-id="${q.id}">
+                            <div class="question-text">問${i+1}. ${q.text}</div>
+                            <ul class="options-list exam-options">
+                    `;
+                    q.options.forEach((opt, idx) => {
+                        html += `
+                            <li class="option-item" onclick="app.selectExamOption(this)">
+                                <label style="cursor:pointer; display:block; width:100%;">
+                                    <input type="radio" name="exam_q${q.id}" value="${idx}" style="margin-right:10px;">
+                                    ${opt}
+                                </label>
+                            </li>
+                        `;
+                    });
+                    html += `</ul></div>`;
+                });
+
+                html += `
+                    <div class="controls">
+                        <button class="btn btn-primary" onclick="app.submitExam()">採点する</button>
+                    </div>
+                `;
+                container.innerHTML = html;
+            },
+
+            selectExamOption(liElem) {
+                const ul = liElem.parentElement;
+                ul.querySelectorAll('.option-item').forEach(li => li.classList.remove('selected'));
+                liElem.classList.add('selected');
+                const radio = liElem.querySelector('input[type="radio"]');
+                radio.checked = true;
+            },
+
+            submitExam() {
+                this.showModal('確認', 'テストを提出して採点します。よろしいですか？', () => {
+                    let score = 0;
+                    const pointsPerQuestion = 10;
+
+                    QUESTION_DB.forEach(q => {
+                        const selected = document.querySelector(`input[name="exam_q${q.id}"]:checked`);
+                        if (selected && parseInt(selected.value) === q.correct) {
+                            score += pointsPerQuestion;
+                        }
+                    });
+
+                    document.getElementById('exam-container').style.display = 'none';
+                    const resultDiv = document.getElementById('exam-result');
+                    resultDiv.style.display = 'block';
+
+                    document.getElementById('exam-score').innerText = score;
+                    let feedback = '';
+                    if(score === 100) feedback = '完璧です！合格！🎉';
+                    else if(score >= 80) feedback = '素晴らしい成績です！あと少し！👏';
+                    else feedback = '復習して再チャレンジしましょう！💪';
+
+                    document.getElementById('exam-feedback').innerText = feedback;
+                });
+            },
+
+            resetExam() {
+                document.getElementById('exam-result').style.display = 'none';
+                document.getElementById('exam-container').style.display = 'block';
+                this.renderExam();
+            },
+
+            // --- Settings ---
+            promptResetData() {
+                this.showModal('警告', '本当に全ての学習データをリセットしますか？この操作は取り消せません。', () => {
+                    localStorage.removeItem(STORE_KEY);
+                    this.initDefaultState();
+                    this.showModal('完了', 'データをリセットしました。', () => {
+                        this.switchTab('dashboard');
+                    }, null, false);
+                });
+            }
+        };
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            app.init();
+        });
+    </script>
+</body>
+</html>
